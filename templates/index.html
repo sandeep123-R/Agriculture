@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AgroSmart - Crop Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* General Body and Layout */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Navbar Styling */
+        .navbar {
+            width: 100%;
+            height: 80px;
+            background-color: #2c3e50; /* Dark blue/grey */
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .navbar h1 {
+            font-size: 26px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .center-buttons {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+        }
+
+        .nav-btn {
+            padding: 8px 16px;
+            margin-right: 10px;
+            background-color: #3498db; /* Blue */
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 18px;
+            transition: background-color 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background-color: #2980b9; /* Darker blue */
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 25px;
+            font-size: 16px;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: #1abc9c;
+        }
+
+        .menu-toggle {
+            font-size: 28px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1001;
+            padding: 5px;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 300px;
+            height: 100vh;
+            background-color: #34495e; /* Darker sidebar */
+            color: white;
+            padding: 20px;
+            padding-top: 100px; /* Space for fixed navbar */
+            position: fixed;
+            top: 0;
+            left: 0;
+            transition: left 0.3s ease;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto; /* Allow scrolling for long trees */
+        }
+
+        .sidebar.closed {
+            left: -300px; /* Hide completely */
+        }
+
+        .sidebar h2 {
+            margin-bottom: 20px;
+            font-size: 22px;
+            color: #1abc9c; /* Accent color for sidebar title */
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        /* Main Content Area Styling */
+        .content {
+            margin-left: 300px; /* Matches sidebar width */
+            padding: 30px;
+            padding-top: 100px; /* Space for fixed navbar */
+            transition: margin-left 0.3s ease;
+            min-height: calc(100vh - 80px); /* Adjust height for navbar */
+            background-color: #ecf0f1; /* Light grey content area */
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        .content.expanded {
+            margin-left: 0;
+        }
+
+        .content h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .content p {
+            line-height: 1.6;
+            font-size: 16px;
+            color: #555;
+        }
+
+        /* Tree Structure Styling in Sidebar */
+        .tree-container {
+            margin-top: 10px;
+            padding-right: 10px;
+        }
+
+        .tree-root,
+        .sub-tree {
+            list-style: none;
+            padding-left: 0;
+            position: relative;
+        }
+
+        .tree-node {
+            margin-bottom: 8px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            padding: 8px 10px;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            color: #ecf0f1;
+        }
+
+        .tree-node:hover {
+            background-color: #4a677d;
+            transform: translateX(3px);
+        }
+
+        .tree-node.active {
+            background-color: #1abc9c;
+            font-weight: bold;
+            color: white;
+            border-color: #16a085;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transform: translateX(0);
+        }
+
+        .node-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .node-content i {
+            color: #bdc3c7;
+            font-size: 1.2em;
+        }
+
+        .tree-node.active .node-content i {
+            color: white;
+        }
+
+        .node-title {
+            flex-grow: 1;
+        }
+
+        /* Tree Line Drawing (Adjusted colors for dark sidebar) */
+        .tree-root > .tree-node,
+        .sub-tree > .tree-node {
+            border-left: 2px solid #5a7d97;
+            margin-left: 20px;
+            padding-left: 15px;
+        }
+
+        .tree-node:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 20px;
+            height: 2px;
+            background-color: #5a7d97;
+            transform: translateY(-1px);
+        }
+
+        .sub-tree {
+            margin-top: 5px;
+            margin-bottom: 5px;
+            padding-left: 0;
+            border-left: 2px solid #7f8c8d;
+            margin-left: 30px;
+        }
+
+        .sub-tree .tree-node {
+            margin-left: -2px;
+            padding-left: 20px;
+        }
+
+        .sub-tree .tree-node::before {
+            background-color: #7f8c8d;
+        }
+
+        .tree-node > .sub-tree::before {
+            background-color: #5a7d97;
+        }
+
+        /* Hide sub-trees initially, show on active parent */
+        .sub-tree {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            padding-top: 5px;
+        }
+
+        .tree-node.active > .sub-tree {
+            max-height: 500px;
+            transition: max-height 0.6s ease-in;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 250px;
+                left: -250px;
+            }
+            .sidebar.closed {
+                left: -250px;
+            }
+            .content {
+                margin-left: 0;
+            }
+            .content.expanded {
+                margin-left: 0;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .navbar h1 {
+                font-size: 22px;
+            }
+            .center-buttons {
+                display: none;
+            }
+            .nav-links {
+                display: none;
+            }
+            .menu-toggle {
+                left: 10px;
+                font-size: 24px;
+            }
+            .sidebar {
+                width: 100%;
+                top: 0;
+                padding-top: 80px;
+            }
+            .sidebar.closed {
+                left: -100%;
+            }
+            .content {
+                padding: 100px 15px 15px 15px;
+            }
+        }
+
+        /* Dynamic Content Area Styling (step-content and input-section) */
+        .step-content {
+            display: none;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .step-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select,
+        .form-group textarea,
+        .form-group input[type="date"],
+        .form-group input[type="file"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group input[type="number"]:focus,
+        .form-group select:focus,
+        .form-group textarea:focus,
+        .form-group input[type="date"]:focus,
+        .form-group input[type="file"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+        }
+
+        .button-group {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .submit-btn {
+            background-color: #27ae60;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            background-color: #229954;
+        }
+
+        /* Styling for Progressive Input Sections (the "tree-like inputs") */
+        .input-section {
+            display: none;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            margin-top: 15px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .input-section:first-child {
+            border-top: none;
+            margin-top: 0;
+            padding-top: 0;
+        }
+
+        .input-section.active {
+            display: block;
+        }
+
+        .input-section h3 {
+            color: #34495e;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .input-section .button-group {
+            text-align: left; /* Align buttons for individual sections to left */
+            margin-top: 10px;
+        }
+
+        .input-section .submit-btn {
+            padding: 8px 15px; /* Smaller buttons for internal sections */
+            font-size: 0.9em;
+        }
+
+        /* New styles for results and info sections */
+        .info-section, .results-section {
+            background-color: #e9f5ff; /* Light blue background for info/results */
+            padding: 15px;
+            border-radius: 8px; /* Slightly more rounded */
+            margin-bottom: 20px;
+            border: 1px solid #cce7ff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); /* More subtle shadow */
+        }
+
+        .info-section h2, .results-section h2, .results-section h3 {
+            color: #0056b3;
+            margin-top: 0;
+            border-bottom: 1px solid rgba(0, 86, 179, 0.1); /* Light separator */
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .info-section ul, #suggestionsList {
+            list-style-type: disc;
+            padding-left: 25px; /* More padding for lists */
+            margin-bottom: 0; /* Remove default bottom margin */
+        }
+
+        .info-section ul li, #suggestionsList li {
+            margin-bottom: 8px; /* Spacing between list items */
+            font-size: 0.95em;
+            color: #444;
+        }
+
+        .info-section ul li strong {
+            color: #2c3e50; /* Darker bold text */
+        }
+
+        .note {
+            font-style: italic;
+            color: #777;
+            font-size: 0.85em;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px dashed #e0e0e0;
+        }
+
+        #predictedYield, #assessment {
+            font-weight: bold;
+            font-size: 1.2em; /* Slightly larger for emphasis */
+            color: #28a745; /* Green for success/good assessment */
+            margin-bottom: 10px;
+            display: block; /* Ensures it takes full width for spacing */
+        }
+
+        /* Dynamic color for 'Below Average' assessment */
+        #assessment.below-average {
+            color: #dc3545; /* Red for warning/bad assessment */
+        }
+        #assessment.around-average {
+            color: #ffc107; /* Orange for average/caution */
+        }
+
+        #error-message {
+            color: #dc3545;
+            font-weight: bold;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        #loading-message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.1em;
+            color: #007bff;
+            display: none; /* Hidden by default */
+        }
+        #playAudioBtn {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s ease;
+            margin-top: 10px;
+        }
+        #playAudioBtn:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h1 onclick="window.location.reload();">AgroSmart</h1>
+        <button id="menu-toggle" class="menu-toggle">&#9776;</button>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+        <h2>Active Crop Cycle (View/Update)</h2>
+        <div class="tree-container">
+            <ul class="tree-root" id="cropFlowTree">
+                <li class="tree-node" data-step="1">
+                    <div class="node-content">
+                        <i class="fas fa-seedling"></i>
+                        <span class="node-title">1. Soil & Location Check</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="1.1">
+                            <div class="node-content">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span class="node-title">Verify Location (Vijayawada)</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="1.2">
+                            <div class="node-content">
+                                <i class="fas fa-flask"></i>
+                                <span class="node-title">Enter Soil Test Data</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="1.3">
+                            <div class="node-content">
+                                <i class="fas fa-poll-h"></i>
+                                <span class="node-title">Soil Suitability Info</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="tree-node" data-step="2">
+                    <div class="node-content">
+                        <i class="fas fa-wheat-awn"></i>
+                        <span class="node-title">2. Seed Sowing & Info</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="2.1">
+                            <div class="node-content">
+                                <i class="fas fa-leaf"></i>
+                                <span class="node-title">Select Crop & Variety</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="2.2">
+                            <div class="node-content">
+                                <i class="fas fa-chart-line"></i>
+                                <span class="node-title">Initial Yield Info</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="tree-node" data-step="3">
+                    <div class="node-content">
+                        <i class="fas fa-hand-holding-water"></i>
+                        <span class="node-title">3. Manures & Fertilizers</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="3.1">
+                            <div class="node-content">
+                                <i class="fas fa-tractor"></i>
+                                <span class="node-title">Input Current Growth Status</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="3.2">
+                            <div class="node-content">
+                                <i class="fas fa-prescription-bottle"></i>
+                                <span class="node-title">Fertilizer Information</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="tree-node" data-step="4">
+                    <div class="node-content">
+                        <i class="fas fa-tint"></i>
+                        <span class="node-title">4. Irrigation Management</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="4.1">
+                            <div class="node-content">
+                                <i class="fas fa-cloud-sun-rain"></i>
+                                <span class="node-title">Weather & Moisture Check</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="4.2">
+                            <div class="node-content">
+                                <i class="fas fa-faucet-drip"></i>
+                                <span class="node-title">Optimal Irrigation Info</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="tree-node" data-step="5">
+                    <div class="node-content">
+                        <i class="fas fa-lungs"></i>
+                        <span class="node-title">5. Growth Monitoring & Weeding</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="5.1">
+                            <div class="node-content">
+                                <i class="fas fa-camera"></i>
+                                <span class="node-title">Upload Crop Photos / Status</span>
+                            </div>
+                        </li>
+                        <li class="tree-node" data-sub-step="5.2">
+                            <div class="node-content">
+                                <i class="fas fa-bug"></i>
+                                <span class="node-title">Pest/Disease Info</span>
+                            </div>
+                        </li>
+                           <li class="tree-node" data-sub-step="5.3">
+                            <div class="node-content">
+                                <i class="fas fa-hand-sparkles"></i>
+                                <span class="node-title">Weeding Suggestion</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="tree-node" data-step="6">
+                    <div class="node-content">
+                        <i class="fas fa-tractor"></i>
+                        <span class="node-title">6. Harvest Readiness</span>
+                    </div>
+                    <ul class="sub-tree">
+                        <li class="tree-node" data-sub-step="6.1">
+                            <div class="node-content">
+                                <i class="fas fa-calendar-check"></i>
+                                <span class="node-title">Harvest Window Info</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="content" id="content">
+        <form id="predictionForm" action="/predict" method="POST">
+            <div id="step-content-1" class="step-content">
+                <h2>1. Soil & Location Check</h2>
+                <p>Let's gather details about your plot's location and soil composition.</p>
+
+                <div class="input-section active" data-input-section="1.1">
+                    <h3><i class="fas fa-map-marker-alt"></i> Verify Location</h3>
+                    <div class="form-group">
+                        <label for="location">Current Location:</label>
+                        <input type="text" id="location" name="State" value="Andhra Pradesh" readonly> </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="1.2">
+                    <h3><i class="fas fa-flask"></i> Enter Soil Test Data</h3>
+                    <div class="form-group">
+                        <label for="soil-type">Soil Type:</label>
+                        <select id="soil-type" name="soil_type">
+                            <option value="">Select Soil Type</option>
+                            <option value="Loamy">Loamy</option>
+                            <option value="Sandy">Sandy</option>
+                            <option value="Clay">Clay</option>
+                            <option value="Silt">Silt</option>
+                            <option value="Red Soil">Red Soil</option>
+                            <option value="Black Soil">Black Soil</option>
+                        </select>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="1.3">
+                    <h3><i class="fas fa-poll-h"></i> Soil Suitability Information</h3>
+                    <p>This section will display information about your soil's suitability once processed.</p>
+                    <div class="prediction-output">
+                        <strong>Soil Suitability:</strong> <span id="soil-result">N/A</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 1 & Proceed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-content-2" class="step-content">
+                <h2>2. Seed Sowing & Information</h2>
+                <p>Let's plan your crop and review initial yield data.</p>
+
+                <div class="input-section active" data-input-section="2.1">
+                    <h3><i class="fas fa-leaf"></i> Select Crop & Variety</h3>
+                    <p>Choose the crop you intend to sow and its specific variety. **These are crucial for yield prediction.**</p>
+                    <div class="form-group">
+                        <label for="crop-type">Select Crop:</label>
+                        <select id="crop-type" name="Crop" required>
+                             <option value="">Select a Crop</option>
+                             <option value="Rice">Rice</option>
+                             <option value="Wheat">Wheat</option>
+                             <option value="Maize">Maize</option>
+                             <option value="Sugarcane">Sugarcane</option>
+                             <option value="Cotton">Cotton</option>
+                             <option value="Groundnut">Groundnut</option>
+                             <option value="Pulses">Pulses</option>
+                             <option value="Vegetables">Vegetables</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="crop-year">Crop Year:</label>
+                        <input type="number" id="crop-year" name="Crop_Year" value="2024" min="1900" max="2100" required>
+                    </div>
+                     <div class="form-group">
+                        <label for="season">Season:</label>
+                        <select id="season" name="Season" required>
+                             <option value="">Select a Season</option>
+                             <option value="Kharif">Kharif</option>
+                             <option value="Rabi">Rabi</option>
+                             <option value="Zaid">Zaid</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="seed-variety">Seed Variety:</label>
+                        <input type="text" id="seed-variety" name="seed_variety" placeholder="e.g., Hybrid 101">
+                    </div>
+                    <div class="form-group">
+                        <label for="sowing-date">Sowing Date:</label>
+                        <input type="date" id="sowing-date" name="sowing_date">
+                    </div>
+                    <div class="form-group">
+                        <label for="area">Cultivated Area (Hectares/Acres):</label>
+                        <input type="number" step="0.01" id="area" name="Area" value="10000.0" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="annual-rainfall">Annual Rainfall (mm):</label>
+                        <input type="number" step="0.01" id="annual-rainfall" name="Annual_Rainfall" value="1200.0" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="fertilizer">Fertilizer Used (kg):</label>
+                        <input type="number" step="0.01" id="fertilizer" name="Fertilizer" value="1500000.0" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pesticide">Pesticide Used (kg):</label>
+                        <input type="number" step="0.01" id="pesticide" name="Pesticide" value="3000.0" min="0" required>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="2.2">
+                    <h3><i class="fas fa-chart-line"></i> Initial Yield Information</h3>
+                    <p>This section will provide a summary after all steps are completed.</p>
+                     <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 2 & Proceed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-content-3" class="step-content">
+                <h2>3. Manures & Fertilizers</h2>
+                <p>Input current growth status to get personalized fertilizer information.</p>
+
+                <div class="input-section active" data-input-section="3.1">
+                    <h3><i class="fas fa-tractor"></i> Input Current Growth Status</h3>
+                    <p>Tell us how your crop is currently developing.</p>
+                        <div class="form-group">
+                        <label for="growth-status">Current Crop Growth Stage:</label>
+                        <select id="growth-status" name="growth_status">
+                            <option value="">Select Stage</option>
+                            <option value="seedling">Seedling Stage</option>
+                            <option value="vegetative">Vegetative Growth</option>
+                            <option value="flowering">Flowering Stage</option>
+                            <option value="fruiting">Fruiting/Grain Filling</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="visual-observation">Visual Observation:</label>
+                        <textarea id="visual-observation" name="visual_observation" rows="3" placeholder="Describe plant color, leaf health, any visible issues..."></textarea>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="3.2">
+                    <h3><i class="fas fa-prescription-bottle"></i> Fertilizer Information</h3>
+                    <p>This section provides information for optimal manure and fertilizer application. (This would ideally trigger a *new* prediction or advice from Gemini based on updated 'Fertilizer' input or 'growth_status').</p>
+                    <div class="prediction-output">
+                        <strong>Fertilizer Info:</strong> <span id="fertilizer-result">N/A</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 3 & Proceed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-content-4" class="step-content">
+                <h2>4. Irrigation Management</h2>
+                <p>We'll provide information for an optimal irrigation schedule based on weather and soil moisture.</p>
+
+                <div class="input-section active" data-input-section="4.1">
+                    <h3><i class="fas fa-cloud-sun-rain"></i> Weather & Moisture Check</h3>
+                    <p>Provide recent rainfall and current soil moisture data.</p>
+                    <div class="form-group">
+                        <label for="rainfall-last-24h">Rainfall (last 24h) in mm:</label>
+                        <input type="number" id="rainfall-last-24h" name="rainfall_last_24h" placeholder="e.g., 5">
+                    </div>
+                    <div class="form-group">
+                        <label for="soil-moisture">Current Soil Moisture (%):</label>
+                        <input type="number" id="soil-moisture" name="soil_moisture" placeholder="e.g., 60">
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="4.2">
+                    <h3><i class="fas fa-faucet-drip"></i> Optimal Irrigation Information</h3>
+                    <p>This section provides suggested irrigation plan based on your input. (This would ideally trigger a *new* prediction or advice from Gemini based on updated weather/moisture data).</p>
+                    <div class="prediction-output">
+                        <strong>Irrigation Info:</strong> <span id="irrigation-result">N/A</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 4 & Proceed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-content-5" class="step-content">
+                <h2>5. Growth Monitoring & Weeding</h2>
+                <p>Upload photos or provide updates to monitor growth and get weeding suggestions.</p>
+
+                <div class="input-section active" data-input-section="5.1">
+                    <h3><i class="fas fa-camera"></i> Upload Crop Photos / Status</h3>
+                    <p>Visually assess your crop and provide updates.</p>
+                        <div class="form-group">
+                        <label for="upload-photo">Upload Crop Photo (Optional):</label>
+                        <input type="file" id="upload-photo" name="upload_photo" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label for="growth-update">Growth Update (e.g., plant height, number of leaves):</label>
+                        <textarea id="growth-update" name="growth_update" rows="3" placeholder="e.g., 'Plants are 15cm tall, leaves look healthy.'"></textarea>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                <div class="input-section" data-input-section="5.2">
+                    <h3><i class="fas fa-bug"></i> Pest/Disease Information</h3>
+                    <p>This section provides information for potential pest or disease issues. (This would ideally trigger a *new* prediction/detection or advice from Gemini).</p>
+                    <div class="prediction-output">
+                        <strong>Pest/Disease Status:</strong> <span id="pest-disease-result">N/A</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="next-input-section">OK, Next</button>
+                    </div>
+                </div>
+
+                    <div class="input-section" data-input-section="5.3">
+                    <h3><i class="fas fa-hand-sparkles"></i> Weeding Suggestion Information</h3>
+                    <p>This section provides timely suggestions for weeding. (This would ideally trigger a *new* prediction or advice from Gemini).</p>
+                    <div class="prediction-output">
+                        <strong>Weeding Suggestion:</strong> <span id="weeding-result">N/A</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 5 & Proceed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-content-6" class="step-content">
+                <h2>6. Harvest Readiness</h2>
+                <p>We'll help you determine the optimal time for harvest.</p>
+                <div class="input-s
+                .ection active" data-input-section="6.1">
+                    <h3><i class="fas fa-calendar-check"></i> Harvest Window Information</h3>
+                    <p>Provide observations indicating crop maturity.</p>
+                    <div class="form-group">
+                        <label for="maturity-sign">Signs of Maturity:</label>
+                        <textarea id="maturity-sign" name="maturity_sign" rows="3" placeholder="e.g., 'Grains are yellowing, leaves are drying.'"></textarea>
+                    </div>
+                    <div class="button-group">
+                        <button class="submit-btn" type="button" data-action="complete-step">Finalize Step 6 & Get Final Advice</button>
+                    </div>
+                    <div class="prediction-output">
+                        <p><strong>Predicted Yield:</strong> <span id="predictedYield">N/A</span></p>
+                        <p><strong>Assessment:</strong> <span id="assessment">N/A</span></p>
+                        <div id="suggestions-container">
+                            <h3>Suggestions:</h3>
+                            <ul id="suggestionsList"></ul>
+                        </div>
+                        <audio id="suggestionAudio" class="hidden"></audio>
+                        <button id="playAudioBtn" class="hidden">🔊 వినండి</button>
+                    </div>
+                    <div id="loading-message">
+                        <i class="fas fa-spinner fa-spin"></i> Generating suggestions...
+                    </div>
+                    <div id="error-message"></div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Existing sidebar toggle logic
+        const sidebar = document.getElementById('sidebar');
+        const content = document.getElementById('content');
+        const toggleBtn = document.getElementById('menu-toggle');
+        const playAudioBtn = document.getElementById('playAudioBtn');
+        const suggestionAudio = document.getElementById('suggestionAudio');
+
+        // Toggle sidebar on ☰ click
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('closed');
+            content.classList.toggle('expanded');
+        });
+
+        // Hide sidebar when clicking outside
+        document.addEventListener('click', (event) => {
+            const clickedInsideSidebar = sidebar.contains(event.target);
+            const clickedToggle = toggleBtn.contains(event.target);
+            const clickedNavbar = event.target.closest('.navbar');
+
+            if (!clickedInsideSidebar && !clickedToggle && !clickedNavbar) {
+                sidebar.classList.add('closed');
+                content.classList.add('expanded');
+            }
+        });
+
+        // --- Core Application Logic (Flow Control) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const treeNodes = document.querySelectorAll('.tree-node');
+            const stepContents = document.querySelectorAll('.step-content');
+            const cropFlowTree = document.getElementById('cropFlowTree');
+            const predictionForm = document.getElementById('predictionForm');
+            const loadingMessage = document.getElementById('loading-message');
+            const errorMessage = document.getElementById('error-message');
+
+            // Function to set the active step and display content
+            window.setActiveStep = function(targetNode) {
+                // Remove 'active' class from all main and sub-nodes in the tree
+                treeNodes.forEach(node => {
+                    node.classList.remove('active');
+                });
+
+                // Add 'active' class to the clicked node and its parent main step
+                let currentNode = targetNode;
+                while (currentNode && currentNode !== cropFlowTree) {
+                    if (currentNode.classList.contains('tree-node')) {
+                        currentNode.classList.add('active');
+                    }
+                    currentNode = currentNode.parentNode.closest('.tree-node');
+                }
+
+                // Hide all main step content divs
+                stepContents.forEach(contentDiv => {
+                    contentDiv.classList.remove('active');
+                });
+
+                // Determine which main step content div to show based on data-step
+                let currentMainStepId;
+                if (targetNode.dataset.step) {
+                    currentMainStepId = `step-content-${targetNode.dataset.step}`;
+                } else if (targetNode.dataset.subStep) {
+                    const mainStep = targetNode.closest('.tree-node[data-step]');
+                    if (mainStep) {
+                        currentMainStepId = `step-content-${mainStep.dataset.step}`;
+                    }
+                }
+
+                const activeContent = document.getElementById(currentMainStepId);
+                if (activeContent) {
+                    activeContent.classList.add('active');
+
+                    // Reset all input sections within the newly active step to only show the first one
+                    const inputSections = activeContent.querySelectorAll('.input-section');
+                    inputSections.forEach((section, index) => {
+                        section.classList.remove('active');
+                        if (index === 0) {
+                            section.classList.add('active'); // Activate the first input section
+                        }
+                    });
+                }
+
+                // Close sidebar on mobile after selection
+                if (window.innerWidth <= 900) {
+                    sidebar.classList.add('closed');
+                    content.classList.add('expanded');
+                }
+            };
+
+            // Add click listeners to all tree nodes in the sidebar
+            treeNodes.forEach(node => {
+                node.addEventListener('click', (event) => {
+                    event.stopPropagation(); // Prevent event bubbling
+                    setActiveStep(node);
+                });
+            });
+
+            // Set the first main step as active on initial load
+            const initialNode = document.querySelector('.tree-node[data-step="1"]');
+            if (initialNode) {
+                setActiveStep(initialNode);
+            }
+
+            // Function to gather all form data
+            function getAllFormData() {
+                const data = {};
+                const formElements = predictionForm.querySelectorAll('input[name], select[name], textarea[name]');
+
+                formElements.forEach(element => {
+                    if (element.type === 'file') {
+                        data[element.name] = element.files.length > 0 ? element.files[0].name : '';
+                    } else {
+                        data[element.name] = element.value;
+                    }
+                });
+                return data;
+            }
+
+            // Function to handle moving to the next input section or completing the step
+            function proceedToNextInputSection(currentInputSection) {
+                const parentStepContent = currentInputSection.closest('.step-content');
+                const allInputSectionsInCurrentStep = Array.from(parentStepContent.querySelectorAll('.input-section'));
+                const currentIndex = allInputSectionsInCurrentStep.indexOf(currentInputSection);
+
+                if (currentIndex < allInputSectionsInCurrentStep.length - 1) {
+                    currentInputSection.classList.remove('active');
+                    allInputSectionsInCurrentStep[currentIndex + 1].classList.add('active');
+                } else {
+                    // This is the last input section of a step
+                    const currentStepData = parentStepContent.id.replace('step-content-', '');
+                    const currentMainTreeNode = document.querySelector(`.tree-node[data-step="${currentStepData}"]`);
+                    
+                    if (currentMainTreeNode) {
+                        const nextMainTreeNode = currentMainTreeNode.nextElementSibling;
+                        if (nextMainTreeNode && nextMainTreeNode.classList.contains('tree-node') && nextMainTreeNode.dataset.step) {
+                            setActiveStep(nextMainTreeNode);
+                        } else {
+                            alert("You have completed all steps of the crop management cycle!");
+                        }
+                    }
+                }
+            }
+            
+            // Add event listeners for the Play Audio button
+            playAudioBtn.addEventListener('click', () => {
+                suggestionAudio.play().catch(e => console.error("Error playing audio:", e));
+            });
+
+            // Add event listeners for all submit buttons
+            document.querySelectorAll('.submit-btn').forEach(button => {
+                button.addEventListener('click', async function() {
+                    const action = this.dataset.action;
+                    const currentInputSection = this.closest('.input-section');
+                    const currentMainStepId = currentInputSection.closest('.step-content').id;
+
+                    if (currentMainStepId === 'step-content-6' && currentInputSection.dataset.inputSection === '6.1' && action === 'complete-step') {
+                        // Clear previous results and errors
+                        document.getElementById('predictedYield').textContent = '';
+                        document.getElementById('assessment').textContent = '';
+                        document.getElementById('assessment').classList.remove('below-average', 'around-average');
+                        document.getElementById('suggestionsList').innerHTML = '';
+                        errorMessage.textContent = '';
+                        loadingMessage.style.display = 'block';
+
+                        // Hide audio and play button until new suggestions are ready
+                        suggestionAudio.src = '';
+                        suggestionAudio.classList.add('hidden');
+                        playAudioBtn.classList.add('hidden');
+
+                        try {
+                            const formData = getAllFormData();
+                            const response = await fetch('/predict', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify(formData)
+                            });
+
+                            if (!response.ok) {
+                                const errorData = await response.json();
+                                throw new Error(errorData.error || 'Something went wrong during prediction.');
+                            }
+
+                            const result = await response.json();
+                            document.getElementById('predictedYield').textContent = result.predicted_yield;
+                            document.getElementById('assessment').textContent = result.assessment;
+
+                            if (result.assessment.startsWith("Below Average")) {
+                                document.getElementById('assessment').classList.add('below-average');
+                            } else if (result.assessment.startsWith("Around Average")) {
+                                document.getElementById('assessment').classList.add('around-average');
+                            }
+
+                            const suggestionsList = document.getElementById('suggestionsList');
+                            if (result.suggestions && result.suggestions.length > 0) {
+                                result.suggestions.forEach(sug => {
+                                    const li = document.createElement('li');
+                                    li.textContent = sug;
+                                    suggestionsList.appendChild(li);
+                                });
+                            } else {
+                                const li = document.createElement('li');
+                                li.textContent = "No specific suggestions available.";
+                                suggestionsList.appendChild(li);
+                            }
+
+                            // --- Audio Playback Logic ---
+                            suggestionAudio.src = '/static/suggestion_audio.mp3?' + new Date().getTime();
+                            suggestionAudio.classList.remove('hidden');
+                            playAudioBtn.classList.remove('hidden');
+                            
+                            // Attempt to autoplay, but handle potential rejections
+                            suggestionAudio.play().catch(e => {
+                                console.log("Autoplay blocked. User can click the 'Play' button to listen.");
+                            });
+
+                        } catch (error) {
+                            console.error('Prediction/Suggestion error:', error);
+                            errorMessage.textContent = 'Error: ' + error.message;
+                        } finally {
+                            loadingMessage.style.display = 'none';
+                        }
+                    } else {
+                        proceedToNextInputSection(currentInputSection);
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
